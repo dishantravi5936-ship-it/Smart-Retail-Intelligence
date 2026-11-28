@@ -1,0 +1,97 @@
+-- Smart Retail Intelligence - analytics/prediction layer
+USE smart_retail_dw;
+
+CREATE TABLE IF NOT EXISTS fact_customer_period (
+  customer_period_key BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  period_date_key INTEGER UNSIGNED NOT NULL,
+  customer_key BIGINT UNSIGNED NOT NULL,
+  observation_start_date DATE NOT NULL,
+  observation_end_date DATE NOT NULL,
+  first_observed_purchase DATETIME(3) NULL,
+  last_observed_purchase DATETIME(3) NULL,
+  delivered_order_count INTEGER UNSIGNED NOT NULL,
+  item_value DECIMAL(14,2) NOT NULL,
+  followup_delivered_order_count INTEGER UNSIGNED NOT NULL,
+  days_from_first_to_cutoff INTEGER UNSIGNED NULL,
+  days_since_last_purchase INTEGER UNSIGNED NULL,
+  churn_label TINYINT UNSIGNED NULL,
+  label_method VARCHAR(100) NULL,
+  label_source VARCHAR(50) NOT NULL,
+  PRIMARY KEY (customer_period_key),
+  UNIQUE KEY uq_customer_period (customer_key, period_date_key),
+  INDEX ix_customer_period_churn (churn_label),
+  CONSTRAINT fk_customer_period_date FOREIGN KEY (period_date_key) REFERENCES dim_date (date_key),
+  CONSTRAINT fk_customer_period_customer FOREIGN KEY (customer_key) REFERENCES dim_customer (customer_key),
+  CONSTRAINT chk_customer_period_label CHECK (churn_label IN (0,1) OR churn_label IS NULL)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS prediction_churn_score (
+  churn_score_key BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  prediction_date_key INTEGER UNSIGNED NOT NULL,
+  customer_key BIGINT UNSIGNED NOT NULL,
+  model_name VARCHAR(100) NOT NULL,
+  model_version VARCHAR(50) NOT NULL,
+  churn_probability DECIMAL(7,6) NOT NULL,
+  threshold DECIMAL(7,6) NOT NULL,
+  predicted_label TINYINT UNSIGNED NOT NULL,
+  observation_end_date DATE NOT NULL,
+  source_system VARCHAR(20) NOT NULL,
+  PRIMARY KEY (churn_score_key),
+  UNIQUE KEY uq_churn_prediction (customer_key, model_name, model_version, prediction_date_key),
+  INDEX ix_churn_score_customer (customer_key),
+  CONSTRAINT fk_churn_prediction_date FOREIGN KEY (prediction_date_key) REFERENCES dim_date (date_key),
+  CONSTRAINT fk_churn_prediction_customer FOREIGN KEY (customer_key) REFERENCES dim_customer (customer_key),
+  CONSTRAINT chk_churn_probability CHECK (churn_probability BETWEEN 0 AND 1),
+  CONSTRAINT chk_churn_label CHECK (predicted_label IN (0,1))
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS prediction_demand_forecast (
+  demand_forecast_key BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  prediction_date_key INTEGER UNSIGNED NOT NULL,
+  forecast_date_key INTEGER UNSIGNED NOT NULL,
+  product_key BIGINT UNSIGNED NOT NULL,
+  location_key BIGINT UNSIGNED NULL,
+  model_name VARCHAR(100) NOT NULL,
+  model_version VARCHAR(50) NOT NULL,
+  forecast_quantity DECIMAL(14,4) NOT NULL,
+  forecast_lower_bound DECIMAL(14,4) NULL,
+  forecast_upper_bound DECIMAL(14,4) NULL,
+  horizon_days SMALLINT UNSIGNED NOT NULL,
+  source_system VARCHAR(20) NOT NULL,
+  PRIMARY KEY (demand_forecast_key),
+  UNIQUE KEY uq_demand_prediction (product_key, location_key, forecast_date_key, model_name, model_version),
+  INDEX ix_demand_forecast_product_date (product_key, forecast_date_key),
+  CONSTRAINT fk_demand_prediction_date FOREIGN KEY (prediction_date_key) REFERENCES dim_date (date_key),
+  CONSTRAINT fk_demand_forecast_date FOREIGN KEY (forecast_date_key) REFERENCES dim_date (date_key),
+  CONSTRAINT fk_demand_product FOREIGN KEY (product_key) REFERENCES dim_product (product_key),
+  CONSTRAINT fk_demand_location FOREIGN KEY (location_key) REFERENCES dim_location (location_key),
+  CONSTRAINT chk_demand_forecast_nonnegative CHECK (forecast_quantity >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS prediction_inventory_recommendation (
+  inventory_recommendation_key BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  prediction_date_key INTEGER UNSIGNED NOT NULL,
+  product_key BIGINT UNSIGNED NOT NULL,
+  supplier_key BIGINT UNSIGNED NULL,
+  location_key BIGINT UNSIGNED NULL,
+  model_name VARCHAR(100) NOT NULL,
+  model_version VARCHAR(50) NOT NULL,
+  forecast_quantity DECIMAL(14,4) NOT NULL,
+  opening_stock INTEGER UNSIGNED NOT NULL,
+  safety_stock INTEGER UNSIGNED NOT NULL,
+  reorder_point INTEGER UNSIGNED NOT NULL,
+  recommended_order_quantity INTEGER UNSIGNED NOT NULL,
+  lead_time_days TINYINT UNSIGNED NULL,
+  service_level DECIMAL(5,4) NOT NULL,
+  recommendation_reason VARCHAR(255) NOT NULL,
+  data_origin VARCHAR(20) NOT NULL,
+  PRIMARY KEY (inventory_recommendation_key),
+  UNIQUE KEY uq_inventory_recommendation (prediction_date_key, product_key, supplier_key, model_name, model_version),
+  INDEX ix_inventory_recommendation_product (product_key),
+  CONSTRAINT fk_inventory_recommendation_date FOREIGN KEY (prediction_date_key) REFERENCES dim_date (date_key),
+  CONSTRAINT fk_inventory_recommendation_product FOREIGN KEY (product_key) REFERENCES dim_product (product_key),
+  CONSTRAINT fk_inventory_recommendation_supplier FOREIGN KEY (supplier_key) REFERENCES dim_supplier (supplier_key),
+  CONSTRAINT fk_inventory_recommendation_location FOREIGN KEY (location_key) REFERENCES dim_location (location_key),
+  CONSTRAINT chk_inventory_data_origin CHECK (data_origin = 'DERIVED_SYNTHETIC'),
+  CONSTRAINT chk_service_level CHECK (service_level BETWEEN 0 AND 1)
+) ENGINE=InnoDB;

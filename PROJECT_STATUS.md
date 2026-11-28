@@ -1,0 +1,247 @@
+# Project Status
+
+## Phase 0 — Verified setup
+
+- Workspace: `C:\datawarehouse`
+- Python: 3.14.5
+- pip: 26.1.1
+- Git: 2.55.0.windows.3
+- Python virtual environment: `.venv` created
+- MariaDB/MySQL: XAMPP MariaDB 10.4.32 executable detected at `C:\xampp\mysql\bin\mysql.exe`; not on `PATH`
+- No MySQL/MariaDB service detected during the environment audit
+
+## Phase 1 — Dataset profiling completed
+
+- UCI and Olist source files profiled
+- Olist selected as the primary source
+- UCI retained as a separate analytical source
+- Deliverables created under `docs/`
+- Profiling scripts created under `scripts/`
+
+## Phase 2 — Data integration and synthetic data engineering completed
+
+- Fixed random seed: `20260228`
+- Olist canonical customers, orders, items, products and payments created
+- Canonical returns table intentionally empty because no Olist return observations were found
+- 61,543 eligible customers and derived churn labels created
+- 1,000 valid Olist products received synthetic supplier mappings
+- 100 synthetic suppliers created
+- 25,000 synthetic weekly inventory snapshots created
+- 75,000 synthetic stock movements created
+- 1,500 synthetic customer complaints created for valid Olist customers
+- No UCI identifiers were mapped or joined
+
+## Phase 2 validation results
+
+- Overall pass: `true`
+- Invalid order item source IDs: 0
+- Invalid inventory product IDs: 0
+- Invalid lead-time product IDs: 0
+- Invalid complaint customer IDs: 0
+- Inventory reconciliation errors: 0
+- Inventory continuity errors: 0
+- Negative inventory or movement quantities: 0
+- Invalid synthetic-origin rows: 0
+- UCI identifier columns in outputs: 0
+
+## Files created or modified in Phase 2
+
+- `scripts/phase2_integration.py`
+- `scripts/validate_phase2_data.py`
+- `docs/data_integration_design.md`
+- `docs/data_generation_report.md`
+- `artifacts/phase2_generation_report.json`
+- `artifacts/phase2_validation.json`
+- Canonical and synthetic CSV outputs under `data/processed/`
+
+## Known limitations
+
+- No final warehouse tables loaded
+- No ML models trained
+- Synthetic inventory, complaints, suppliers and movements are educational scenarios, not observed facts
+- Churn inactivity is a label definition, not a verified real-world explanation
+- No observed return records were found
+
+## Phase 3 — MySQL warehouse design completed
+
+- Staging, dimensional and analytics/prediction DDL scripts prepared under `sql/phase3/`
+- Fact grains and conformed dimensions documented
+- ER and star schemas documented under `docs/phase3/`
+- Read-only OLAP sample queries prepared
+- Schema source-column validation passed
+- No MySQL DDL was executed
+- No ETL implementation was created
+- No database tables were loaded
+
+## Phase 3 validation results
+
+- Missing processed source files: 0
+- Missing required Phase 2 columns: 0
+- Missing DDL tables: 0
+- Forbidden UCI identifier or placeholder tokens: 0
+- Overall schema validation: `true`
+
+## Phase 3 files created
+
+- `sql/phase3/01_staging.sql`
+- `sql/phase3/02_dimensional.sql`
+- `sql/phase3/03_analytics.sql`
+- `sql/phase3/OLAP_queries.sql`
+- `docs/phase3/warehouse_schema_design.md`
+- `docs/phase3/ER_STAR_DIAGRAMS.md`
+- `docs/phase3/table_relationships_and_data_dictionary.md`
+- `scripts/validate_phase3_schema.py`
+- `artifacts/phase3_schema_validation.json`
+
+## Phase 5 — Customer churn prediction completed
+
+- Python 3.11 environment `.venv311` created with pinned data/ML packages
+- XAMPP MariaDB started and approved warehouse schema applied
+- MySQL source rows loaded: 96,096 customers, 61,543 period rows and 1,500 complaints
+- Chronological training, validation and test splits used fixed seed `20260228`
+- Baseline, Logistic Regression, Random Forest and Hist Gradient Boosting compared
+- Hist Gradient Boosting selected by validation macro-F1
+- Complete pipeline/model/feature schema/evaluation artifacts saved under `artifacts/churn/`
+- Reloadable prediction module created
+- 61,543 predictions stored in `prediction_churn_score`
+
+## Verified test metrics
+
+- Test ROC-AUC: `0.5597468526141695`
+- Test macro-F1: `0.5131632121000251`
+- Test balanced accuracy: `0.5133502376517606`
+- Churn recall: `0.9886052372082831`
+- Active/label-zero recall: `0.0380952380952381`
+- Stored prediction rows: `61543`
+- Unique prediction customers: `61543`
+- Probability range: `0.111145` to `0.947840`
+
+## Phase 5 files created
+
+- `scripts/load_phase5_churn_source.py`
+- `src/models/train_churn.py`
+- `src/models/predict_churn.py`
+- `artifacts/churn/churn_model.joblib`
+- `artifacts/churn/feature_schema.json`
+- `artifacts/churn/evaluation_report.json`
+- `artifacts/churn/permutation_importance.json`
+- `docs/phase5/churn_evaluation_report.md`
+- `docs/phase5/prediction_usage.md`
+
+## Known limitations
+
+- Class imbalance remains severe: 404 label-zero versus 61,139 label-one period rows
+- Active-customer recall is weak
+- Complaint and return history is limited or absent
+- Churn represents future inactivity rather than verified real-world intent
+- The model is a decision-support artifact, not an explanation of causality
+
+## Phase 7 — Inventory management and recommendations completed
+
+- Synthetic suppliers, inventory snapshots and stock movements loaded into MySQL
+- Rule-based inventory engine implemented
+- Historical Olist sales fallback used because no approved Phase 6 demand forecast exists
+- 1,000 simulated inventory recommendations generated
+- Customer-retention summary generated from stored churn risk predictions
+- Recommendations persisted in `prediction_inventory_recommendation`
+- No purchase orders are automatically created
+
+## Phase 7 validation results
+
+- Unit tests: 10 passed
+- Inventory recommendations: 1,000
+- Negative recommendation quantities: 0
+- Negative inventory positions: 0
+- Synthetic-origin recommendation rows: 1,000
+- Slow moving: 840
+- Overstock: 159
+- Healthy: 1
+- Low stock: 0
+- Stockout risk: 0
+
+## Phase 7 files created
+
+- `src/inventory/inventory_engine.py`
+- `scripts/load_phase7_inventory_data.py`
+- `scripts/persist_phase7_recommendations.py`
+- `tests/test_phase7_inventory.py`
+- `docs/phase7/inventory_recommendation_logic.md`
+- `docs/phase7/phase7_validation_report.md`
+- `artifacts/inventory/inventory_recommendations.csv`
+- `artifacts/inventory/business_recommendations.csv`
+
+## Known limitations
+
+- Phase 6 approved demand forecasts are absent
+- Synthetic inventory is not verified real-world stock
+- Reserved quantity and outstanding purchase orders are unsupported and set to zero
+- Supplier minimum order quantity and pack size are assumed to be 1
+- No observed stockout events are claimed
+- No observed return records or product-linked complaints exist
+
+## Phase 8 — FastAPI backend completed
+
+- Modular repository, service, schema and route modules created under `app/api/`
+- Read-only REST endpoints added for dashboard, churn, demand, inventory, recommendations, sales and model evaluation
+- CORS restricted to local development frontend origins
+- Database credentials remain environment-based
+- Pagination and validation added
+- Missing demand forecasts return an empty paginated result without fake data
+- 10 live endpoint tests passed against MariaDB
+
+## Phase 8 files created
+
+- `app/api/config.py`
+- `app/api/repository.py`
+- `app/api/schemas.py`
+- `app/api/services.py`
+- `app/api/main.py`
+- `tests/test_phase8_api.py`
+- `docs/phase8/api_overview.md`
+
+## Verified example counts
+
+- Delivered sales lines: 110197
+- Delivered gross sales: 13221498.11
+- Churn predictions: 61543
+- High-risk customers: 12505
+- Inventory recommendations: 1000
+- Sales summary groups: 1273
+- Demand forecasts: 0
+
+## Known limitations
+
+- No demand forecast endpoint rows exist until an approved Phase 6 forecast is stored
+- Inventory records remain synthetic/derived
+- No frontend is created
+- The API does not expose raw Olist customer identifiers
+
+## Next verified step
+
+Phase 8 API tests passed. Await approval before starting the dashboard frontend or another approved phase.
+
+## GitHub migration preparation — verified
+
+- Phases 0–5 source implementation is ready for migration review.
+- Virtual environments `.venv`, `.venv311` and `.venv312` are excluded by `.gitignore`.
+- Raw and processed datasets are excluded from Git.
+- Model and generated artifacts are excluded from Git.
+- No real `.env`, private key, Kaggle credential or password file was found.
+- Requirements use pinned verified Python 3.11 dependency versions.
+- MariaDB database `smart_retail_dw` is approximately 150.64 MB and must be preserved separately.
+- No Git remote was configured and no GitHub push was performed.
+
+## Separate database backup command
+
+Run from `C:\datawarehouse`:
+
+```powershell
+New-Item -ItemType Directory -Force 'C:\datawarehouse_backups' | Out-Null
+& 'C:\xampp\mysql\bin\mysqldump.exe' -u root -p smart_retail_dw --routines --events --result-file='C:\datawarehouse_backups\smart_retail_dw_20261128.sql'
+```
+
+The backup is not committed to the repository. Store it outside the project with appropriate local or cloud backup protection.
+
+## Migration next step
+
+Review the final commit file list below and approve Git staging. No files have been staged or pushed.
