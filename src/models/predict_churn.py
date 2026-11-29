@@ -20,6 +20,7 @@ def connect():
         database=os.getenv("MYSQL_DATABASE", "smart_retail_dw"),
         user=os.getenv("MYSQL_USER", "root"),
         password=os.getenv("MYSQL_PASSWORD", ""),
+        use_pure=True,
     )
 
 
@@ -36,14 +37,12 @@ def extract_features() -> pd.DataFrame:
                fcp.days_from_first_to_cutoff,
                fcp.days_since_last_purchase,
                fcp.observation_end_date,
-               COALESCE(cc.complaint_count, 0) AS complaint_count
+               (SELECT COUNT(*) FROM fact_complaint c
+                WHERE c.customer_key=fcp.customer_key
+                  AND c.complaint_date_key <= CAST(DATE_FORMAT(fcp.observation_end_date, '%Y%m%d') AS UNSIGNED)
+               ) AS complaint_count
         FROM fact_customer_period fcp
         JOIN dim_customer dc ON dc.customer_key = fcp.customer_key
-        LEFT JOIN (
-            SELECT customer_key, COUNT(*) AS complaint_count
-            FROM fact_complaint
-            GROUP BY customer_key
-        ) cc ON cc.customer_key = fcp.customer_key
     """
     df = pd.read_sql(query, conn)
     conn.close()
@@ -106,7 +105,12 @@ def predict(save_db: bool = False) -> pd.DataFrame:
             str(r.risk_category), pd.Timestamp("2018-04-29").date(), "OLIST",
         ) for r in output.itertuples(index=False)]
 
-        cursor.execute("DELETE FROM prediction_churn_score WHERE model_name=%s AND model_version=%s AND prediction_date_key=%s", (str(bundle['model_name']), str(bundle['model_version']), 20181031))
+        version = str(bundle["model_version"])
+        superseded = "churn-v1" if version == "churn-v2" else version
+        cursor.execute("""
+            DELETE FROM prediction_churn_score
+            WHERE model_version IN (%s, %s) AND prediction_date_key=%s AND source_system='OLIST'
+        """, (version, superseded, 20181031))
         insert_sql = """
             INSERT INTO prediction_churn_score
             (prediction_date_key, prediction_timestamp, customer_key, model_name, model_version,

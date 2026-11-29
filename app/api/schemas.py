@@ -66,6 +66,8 @@ class InventoryStatusItem(BaseModel):
     product_key: int
     source_product_id: str
     opening_stock: int
+    inventory_position: int
+    days_of_cover: float | None
     reorder_point: int
     safety_stock: int
     recommended_order_quantity: int

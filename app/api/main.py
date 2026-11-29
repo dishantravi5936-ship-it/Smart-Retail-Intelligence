@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api.config import get_settings
+from app.api.dashboard import router as dashboard_router
 from app.api.repository import WarehouseRepository
 from app.api.schemas import (
     BusinessRecommendationPage, CustomerRiskDetail, CustomerRiskPage,
@@ -83,7 +86,10 @@ def demand_forecasts(page: int = Query(default=1, ge=1), page_size: int = Query(
         total, rows = ForecastService(repository).page(page, page_size)
     except Exception as exc:
         raise HTTPException(status_code=503, detail="Warehouse data is unavailable") from exc
-    items = [{**row, "forecast_date": str(row["forecast_date"])} if isinstance(row.get("forecast_date"), object) else row for row in rows]
+    items = [
+        {**row, "forecast_date": row["forecast_date"].isoformat()}
+        for row in rows
+    ]
     return {"pagination": {"page": page, "page_size": page_size, "total": total}, "items": items}
 
 @app.get("/api/v1/inventory/status", response_model=InventoryStatusPage)
@@ -116,3 +122,6 @@ def model_evaluation():
     if row is None:
         raise HTTPException(status_code=404, detail="Churn evaluation report not found")
     return row
+
+app.include_router(dashboard_router)
+app.mount("/dashboard", StaticFiles(directory=Path(__file__).resolve().parents[2] / "dashboard", html=True), name="dashboard")

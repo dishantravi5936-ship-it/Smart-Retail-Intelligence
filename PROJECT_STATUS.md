@@ -256,3 +256,11 @@ Review the final commit file list below and approve Git staging. No files have b
 - Verified 110,197 delivered sales lines, 13,221,498.11 in gross sales, 61,543 unique churn predictions, 12,505 high-risk customers, and 1,000 simulated inventory recommendations. The demand endpoint returned zero records, matching the historical Phase 08 baseline.
 - Created the local reconstruction dump at `artifacts/smart_retail_dw_reconstructed.sql`. The original transferred inventory exports and validator reports are preserved under `artifacts/pre-restore`.
 - Restored the original project rules from the transferred conversation. Phase 04 standalone ETL and Phase 06 forecasting remain open. Phase 09 has not started.
+
+## Phase 09 — Dashboard verified
+
+- Added the HTML, CSS, JavaScript and Chart.js dashboard at `/dashboard/`. It uses the same FastAPI origin and reads the local warehouse.
+- Verified dashboard navigation, charts, customer risk filtering and pagination, category and product demand filters, inventory, recommendations, model health, responsive layout, and network-error recovery in headless Chrome.
+- The 20 existing inventory and API tests passed. Direct HTTP checks confirmed the new dashboard endpoints return warehouse data.
+- Observed sales display alongside the forecast empty state. Inventory figures remain synthetic, and days of cover use the historical sales proxy. Dataset health reports observed date coverage because ingestion timestamps are unavailable.
+- Phase 04 standalone ETL and Phase 06 forecasting remain open. Phase 10 integration and Phase 11 reporting are pending.

@@ -78,8 +78,8 @@ class ForecastService:
         offset = (page - 1) * page_size
         rows = self.repository.fetch_all("""
             SELECT pdf.product_key, d.full_date AS forecast_date,
-                   pdf.forecast_quantity, pdf.forecast_lower_bound,
-                   pdf.forecast_upper_bound, pdf.model_name, pdf.model_version
+                   pdf.forecast_quantity, pdf.forecast_lower_bound AS lower_bound,
+                   pdf.forecast_upper_bound AS upper_bound, pdf.model_name, pdf.model_version
             FROM prediction_demand_forecast pdf
             JOIN dim_date d ON d.date_key=pdf.forecast_date_key
             ORDER BY d.full_date ASC, pdf.product_key ASC
@@ -97,12 +97,15 @@ class InventoryService:
         offset = (page - 1) * page_size
         rows = self.repository.fetch_all("""
             SELECT pir.product_key, dp.source_product_id,
-                   pir.opening_stock, pir.reorder_point, pir.safety_stock,
+                   pir.opening_stock, pir.opening_stock AS inventory_position, pir.reorder_point, pir.safety_stock,
+                   pir.opening_stock * 28 / NULLIF(pir.forecast_quantity, 0) AS days_of_cover,
                    pir.recommended_order_quantity, pir.lead_time_days,
                    CASE
                      WHEN pir.opening_stock=0 THEN 'STOCKOUT_RISK'
+                     WHEN pir.forecast_quantity <= 0 THEN 'SLOW_MOVING'
                      WHEN pir.opening_stock < pir.reorder_point THEN 'LOW_STOCK'
-                     WHEN pir.opening_stock > 26 * 1 THEN 'OVERSTOCK'
+                     WHEN pir.opening_stock > 26 * pir.forecast_quantity / 4 THEN 'OVERSTOCK'
+                     WHEN pir.forecast_quantity < 1 THEN 'SLOW_MOVING'
                      ELSE 'HEALTHY'
                    END AS classification,
                    pir.data_origin, pir.model_version
@@ -172,7 +175,7 @@ class ModelEvaluationService:
         test = report.get("test_metrics", {})
         return {
             "model_name": report.get("winner", "unknown"),
-            "model_version": "churn-v1",
+            "model_version": report.get("model_version", "churn-v1"),
             "source": report.get("source", "unknown"),
             "test_roc_auc": test.get("roc_auc"),
             "test_macro_f1": test.get("macro_f1"),

@@ -32,6 +32,7 @@ def connect():
         database=os.getenv("MYSQL_DATABASE", "smart_retail_dw"),
         user=os.getenv("MYSQL_USER", "root"),
         password=os.getenv("MYSQL_PASSWORD", ""),
+        use_pure=True,
     )
 
 
@@ -48,14 +49,12 @@ def extract_training_data() -> pd.DataFrame:
                fcp.days_since_last_purchase,
                fcp.churn_label,
                fcp.observation_end_date,
-               COALESCE(cc.complaint_count, 0) AS complaint_count
+               (SELECT COUNT(*) FROM fact_complaint c
+                WHERE c.customer_key=fcp.customer_key
+                  AND c.complaint_date_key <= CAST(DATE_FORMAT(fcp.observation_end_date, '%Y%m%d') AS UNSIGNED)
+               ) AS complaint_count
         FROM fact_customer_period fcp
         JOIN dim_customer dc ON dc.customer_key = fcp.customer_key
-        LEFT JOIN (
-            SELECT customer_key, COUNT(*) AS complaint_count
-            FROM fact_complaint
-            GROUP BY customer_key
-        ) cc ON cc.customer_key = fcp.customer_key
     """
     df = pd.read_sql(query, conn)
     conn.close()
@@ -204,7 +203,7 @@ def main() -> None:
         "numeric_features": numeric_features,
         "categorical_features": categorical_features,
         "model_name": winner_name,
-        "model_version": "churn-v1",
+        "model_version": "churn-v2",
         "threshold": winner_threshold,
         "observation_end_date": "2018-04-29",
         "observation_window_start": "2017-04-30",
@@ -219,7 +218,7 @@ def main() -> None:
         "categorical_features": categorical_features,
         "label_column": "churn_label",
         "label_definition": "1=no delivered purchase in 90-day future window; 0=delivered purchase in future window",
-        "excluded_future_features": ["followup_delivered_order_count"],
+        "excluded_future_features": ["followup_delivered_order_count", "complaints_after_observation_end"],
     }
     (ARTIFACTS / "feature_schema.json").write_text(json.dumps(feature_schema, indent=2), encoding="utf-8")
 
@@ -239,6 +238,7 @@ def main() -> None:
         },
         "candidate_validation": evaluation,
         "winner": winner_name,
+        "model_version": "churn-v2",
         "test_metrics": test_metrics,
     }
     (ARTIFACTS / "evaluation_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")

@@ -1,0 +1,31 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Retail Intelligence</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="chart.umd.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="#overview"><span class="mark" aria-hidden="true">▥</span><span>Smart Retail<br><small>Intelligence</small></span></a>
+    <nav aria-label="Dashboard">
+      <a href="#overview">Overview</a>
+      <a href="#customers">Customers</a>
+      <a href="#demand">Demand forecasting</a>
+      <a href="#inventory">Inventory</a>
+      <a href="#recommendations">Recommendations</a>
+      <a href="#health">Data &amp; model health</a>
+    </nav>
+    <div class="source">Olist retail warehouse</div>
+  </aside>
+  <main id="content">
+    <header><div><p class="context">Smart Retail Intelligence</p><h1 id="title">Overview</h1></div><button id="refresh" type="button">Refresh data</button></header>
+    <p id="status" class="status" role="status"></p>
+    <section id="view" aria-labelledby="title"></section>
+  </main>
+</body>
+</html>

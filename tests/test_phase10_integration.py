@@ -1,0 +1,57 @@
+import unittest
+
+import numpy as np
+from fastapi.testclient import TestClient
+
+from app.api.main import app
+from app.api.repository import WarehouseRepository
+from src.models.forecast_demand import examples, features
+
+
+class DemandWindowTests(unittest.TestCase):
+    def test_target_weeks_never_enter_lookback(self):
+        values = np.arange(40, dtype=float).reshape(-1, 1)
+        x, y = examples(values, 20, 28)
+        np.testing.assert_array_equal(x[0], features(values[:20])[0])
+        np.testing.assert_array_equal(y[0], [20, 21, 22, 23])
+        np.testing.assert_array_equal(y[-1], [24, 25, 26, 27])
+
+
+class DashboardIntegrationTests(unittest.TestCase):
+    def test_dashboard_and_observed_revenue_reconcile(self):
+        with TestClient(app) as client:
+            self.assertIn("Smart Retail Intelligence", client.get("/dashboard/").text)
+            overview = client.get("/api/v1/dashboard/overview").json()
+            self.assertGreater(overview["totals"]["orders"], 0)
+            self.assertAlmostEqual(
+                overview["totals"]["revenue"],
+                sum(row["revenue"] for row in overview["trend"]),
+                places=2,
+            )
+
+    def test_demand_filter_and_persisted_predictions(self):
+        with TestClient(app) as client:
+            self.assertEqual(client.get("/api/v1/dashboard/demand?product=0").status_code, 422)
+            data = client.get("/api/v1/dashboard/demand").json()
+            self.assertTrue(data["history"])
+            if data["forecast"]:
+                key = data["forecast"][0]["product_key"]
+                filtered = client.get(f"/api/v1/dashboard/demand?product={key}").json()
+                self.assertTrue(filtered["forecast"])
+                self.assertTrue(all(row["product_key"] == key for row in filtered["forecast"]))
+                self.assertLessEqual(filtered["horizon"]["start"], filtered["horizon"]["end"])
+            response = client.get("/api/v1/forecasts/demand?page_size=1")
+            self.assertEqual(response.status_code, 200)
+
+    def test_prediction_keys_remain_unique(self):
+        repository = WarehouseRepository()
+        counts = repository.fetch_one("""
+            SELECT COUNT(*) AS total,
+                   COUNT(DISTINCT product_key, forecast_date_key, model_version) AS distinct_rows
+            FROM prediction_demand_forecast WHERE model_version='demand-v1'
+        """)
+        self.assertEqual(counts["total"], counts["distinct_rows"])
+
+
+if __name__ == "__main__":
+    unittest.main()

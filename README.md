@@ -59,6 +59,8 @@ Start the API:
 ```
 
 Swagger documentation is available at `http://127.0.0.1:8000/docs`.
+The Phase 09 dashboard is available at `http://127.0.0.1:8000/dashboard/`.
+FastAPI serves the dashboard and all its assets, including the pinned Chart.js build.
 
 ## Tests
 
