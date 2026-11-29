@@ -264,3 +264,12 @@ Review the final commit file list below and approve Git staging. No files have b
 - The 20 existing inventory and API tests passed. Direct HTTP checks confirmed the new dashboard endpoints return warehouse data.
 - Observed sales display alongside the forecast empty state. Inventory figures remain synthetic, and days of cover use the historical sales proxy. Dataset health reports observed date coverage because ingestion timestamps are unavailable.
 - Phase 04 standalone ETL and Phase 06 forecasting remain open. Phase 10 integration and Phase 11 reporting are pending.
+
+## Final implementation and verification
+
+- Phase 04 now has a fresh warehouse ETL entry point, verified on an isolated MariaDB instance. A repeat invocation refused the existing schema safely.
+- Phase 06 now publishes four-week historical-cutoff sales forecasts. The four-week mean won validation MAE; 439 eligible products produced 1,756 persisted rows. Held-out MAE was 0.4320 units and WAPE 120.49%.
+- Phase 10 removed post-cutoff synthetic complaint leakage from churn training and scoring. Churn-v2 replaced the previous batch and serves 61,543 scores. Test ROC AUC was 0.5397 and active recall was 0.0571. Churn test metrics and the forecast CSV reproduced on repeat runs.
+- Phase 10 verified source regeneration, storage constraints, reconciliation, all 25 Python tests and all six dashboard sections in Chrome. See [the test report](docs/phase10_test_report.md).
+- Phase 11 delivered the [academic project report](docs/academic_project_report.md) and [presentation and viva guide](docs/presentation_and_viva.md).
+- The final local backup is `artifacts/smart_retail_dw_final.sql`. Inventory remains synthetic and uses the historical proxy for the October planning date. A local academic deployment is the completed scope.

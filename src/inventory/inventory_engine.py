@@ -25,6 +25,7 @@ def connect():
         database=os.getenv("MYSQL_DATABASE", "smart_retail_dw"),
         user=os.getenv("MYSQL_USER", "root"),
         password=os.getenv("MYSQL_PASSWORD", ""),
+        use_pure=True,
     )
 
 
@@ -174,7 +175,7 @@ def build_recommendations() -> pd.DataFrame:
         else:
             supplier_key = None
 
-        reasons = ["INVENTORY_DATA_SYNTHETIC", "NO_APPROVED_DEMAND_FORECAST", "HISTORICAL_SALES_PROXY", "NO_OBSERVED_RETURN_HISTORY", "SYNTHETIC_COMPLAINTS_NO_PRODUCT_LINK"]
+        reasons = ["INVENTORY_DATA_SYNTHETIC", "HISTORICAL_PLANNING_DATE", "HISTORICAL_SALES_PROXY", "NO_OBSERVED_RETURN_HISTORY", "SYNTHETIC_COMPLAINTS_NO_PRODUCT_LINK"]
         if on_order == 0:
             reasons.append("OUTSTANDING_PO_UNSUPPORTED")
         if reserved == 0:
@@ -210,7 +211,7 @@ def build_recommendations() -> pd.DataFrame:
             "reason_codes": "|".join(reasons),
             "service_level": SERVICE_LEVEL,
             "data_origin": "DERIVED_SYNTHETIC",
-            "forecast_source": "HISTORICAL_SALES_PROXY_NOT_APPROVED_FORECAST",
+            "forecast_source": "HISTORICAL_SALES_PROXY",
             "model_name": "rule_based_inventory_v1",
             "model_version": "inventory-v1",
         })

@@ -2,6 +2,7 @@ import unittest
 
 import numpy as np
 from fastapi.testclient import TestClient
+from mysql.connector import IntegrityError
 
 from app.api.main import app
 from app.api.repository import WarehouseRepository
@@ -51,6 +52,26 @@ class DashboardIntegrationTests(unittest.TestCase):
             FROM prediction_demand_forecast WHERE model_version='demand-v1'
         """)
         self.assertEqual(counts["total"], counts["distinct_rows"])
+
+    def test_sales_rejects_invalid_relationship_and_duplicate_line(self):
+        with WarehouseRepository().connect() as connection, connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT sales_key, source_system, source_order_id, source_order_item_id
+                FROM fact_sales ORDER BY sales_key LIMIT 2
+            """)
+            original, other = cursor.fetchall()
+            try:
+                with self.assertRaises(IntegrityError) as invalid:
+                    cursor.execute("UPDATE fact_sales SET product_key=0 WHERE sales_key=%s", (other[0],))
+                self.assertEqual(invalid.exception.errno, 1452)
+                with self.assertRaises(IntegrityError) as duplicate:
+                    cursor.execute("""
+                        UPDATE fact_sales SET source_system=%s, source_order_id=%s, source_order_item_id=%s
+                        WHERE sales_key=%s
+                    """, (*original[1:], other[0]))
+                self.assertEqual(duplicate.exception.errno, 1062)
+            finally:
+                connection.rollback()
 
 
 if __name__ == "__main__":

@@ -18,6 +18,7 @@ def connect():
         database=os.getenv("MYSQL_DATABASE", "smart_retail_dw"),
         user=os.getenv("MYSQL_USER", "root"),
         password=os.getenv("MYSQL_PASSWORD", ""),
+        use_pure=True,
     )
 
 

@@ -20,7 +20,7 @@ Smart Retail Intelligence is a modular retail business intelligence platform for
 
 ## Current verified scope
 
-The existing implementation reaches Phase 08 (FastAPI). Phase 04 has phase-specific loaders but no standalone ETL pipeline. Phase 06 loaded historical sales, and demand forecasting is unfinished. Phase 09 (the dashboard) has not started. See [Project Status](PROJECT_STATUS.md) for machine-specific verification.
+The local academic implementation is complete. It includes a fresh warehouse ETL entry point, a churn classifier, four-week observed-sales forecasting, simulated inventory analytics, FastAPI, and the browser dashboard. See [Project Status](PROJECT_STATUS.md) for the verified run.
 
 ## Data sources
 
@@ -40,6 +40,8 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 Set local MariaDB values in `.env` or export the corresponding `MYSQL_*` variables in PowerShell. Never commit `.env` or credentials.
+
+On the restored laptop, select `.venv311-restored\Scripts\python.exe` as the VS Code interpreter. The project pins Python 3.11 dependencies and uses Connector/Python's pure-Python mode to avoid a native connector crash observed on Windows.
 
 ## Start services
 
@@ -67,6 +69,26 @@ FastAPI serves the dashboard and all its assets, including the pinned Chart.js b
 ```powershell
 & '.\.venv311-restored\Scripts\python.exe' -c "from dotenv import load_dotenv; import unittest; load_dotenv(); unittest.main(module=None)" discover -s tests -v
 ```
+
+## Project deliverables
+
+- [End-to-end test report and reproducible checks](docs/phase10_test_report.md)
+- [Academic report and architecture diagrams](docs/academic_project_report.md)
+- [Presentation outline and viva guide](docs/presentation_and_viva.md)
+
+For a fresh warehouse, follow the isolated build procedure in the test report. With the populated warehouse, regenerate the model outputs from the repository root:
+
+```powershell
+$python = '.\.venv311-restored\Scripts\python.exe'
+$env:OMP_NUM_THREADS = '2'
+& $python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.models.train_churn import main; main()"
+& $python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.models.predict_churn import main; main()" --save-db
+& $python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.models.forecast_demand import main; main()" --save-db
+& $python -c "from dotenv import load_dotenv; load_dotenv('.env'); from src.inventory.inventory_engine import main; main()"
+& $python -c "from dotenv import load_dotenv; load_dotenv('.env'); from scripts.persist_phase7_recommendations import main; main()"
+```
+
+These commands replace the corresponding local prediction batch and generated model or inventory artifacts. Stop on any error before running the next command.
 
 ## Project rules
 
