@@ -20,7 +20,7 @@ Smart Retail Intelligence is a modular retail business intelligence platform for
 
 ## Current verified scope
 
-The project currently contains verified work for Phases 0–5 and additional implemented warehouse/API artifacts. Phase 6 demand forecasting and the frontend are not approved complete phases.
+The existing implementation reaches Phase 08 (FastAPI). Phase 04 has phase-specific loaders but no standalone ETL pipeline. Phase 06 loaded historical sales, and demand forecasting is unfinished. Phase 09 (the dashboard) has not started. See [Project Status](PROJECT_STATUS.md) for machine-specific verification.
 
 ## Data sources
 
@@ -31,25 +31,31 @@ UCI and Olist customer and product identifiers are never joined. Source datasets
 
 ## Local setup
 
-Run commands from `C:\datawarehouse`:
+Run commands from the repository root in PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv311
-& '.\.venv311\Scripts\Activate.ps1'
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-Copy-Item .env.example .env
+py -3.11 -m venv .venv311-restored
+& '.\.venv311-restored\Scripts\python.exe' -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Set local MariaDB values in `.env`. Never commit `.env` or credentials.
+Set local MariaDB values in `.env` or export the corresponding `MYSQL_*` variables in PowerShell. Never commit `.env` or credentials.
 
 ## Start services
 
-Start XAMPP MariaDB, then run:
+Start the MariaDB instance containing `smart_retail_dw`, then run from the repository root:
+
+For the isolated XAMPP MariaDB instance created during the Windows restoration, start it with the following command if it is stopped:
 
 ```powershell
-Set-Location 'C:\datawarehouse'
-& '.\.venv311\Scripts\python.exe' -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000
+$dbData = (Resolve-Path 'artifacts/local-mariadb').Path
+Start-Process -FilePath 'C:/xampp/mysql/bin/mysqld.exe' -ArgumentList '--no-defaults', '--basedir=C:/xampp/mysql', "--datadir=`"$dbData`"", '--port=33316', '--bind-address=127.0.0.1', '--innodb-use-native-aio=0' -WindowStyle Hidden
+```
+
+Start the API:
+
+```powershell
+& '.\.venv311-restored\Scripts\python.exe' -m uvicorn app.api.main:app --host 127.0.0.1 --port 8000 --env-file .env
 ```
 
 Swagger documentation is available at `http://127.0.0.1:8000/docs`.
@@ -57,9 +63,7 @@ Swagger documentation is available at `http://127.0.0.1:8000/docs`.
 ## Tests
 
 ```powershell
-Set-Location 'C:\datawarehouse'
-& '.\.venv311\Scripts\python.exe' -m unittest tests.test_phase7_inventory -v
-& '.\.venv311\Scripts\python.exe' -m unittest tests.test_phase8_api -v
+& '.\.venv311-restored\Scripts\python.exe' -c "from dotenv import load_dotenv; import unittest; load_dotenv(); unittest.main(module=None)" discover -s tests -v
 ```
 
 ## Project rules

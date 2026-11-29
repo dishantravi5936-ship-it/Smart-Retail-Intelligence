@@ -245,3 +245,14 @@ The backup is not committed to the repository. Store it outside the project with
 ## Migration next step
 
 Review the final commit file list below and approve Git staging. No files have been staged or pushed.
+
+## Windows restoration — verified 29 November 2026
+
+- Workspace: `E:\datawarehouse`. Source baseline: commit `7dc5b8e`. The local Git remote is configured. The existing staged `.gitignore` change was preserved.
+- Recreated the environment as `.venv311-restored` using Python 3.11.9 and the pinned requirements. `pip check` passed. Local database settings are in the ignored `.env`.
+- Reconstructed `smart_retail_dw` from the transferred CSVs and saved churn model because the original dump was unavailable. MariaDB 10.4.32 uses an isolated data directory at `artifacts/local-mariadb` and listens on `127.0.0.1:33316`. The rebuilt database may have different generated keys and timestamps.
+- Applied the three Phase 03 schema scripts and the Phase 05 prediction-column migration. Ran the Phase 05 churn, Phase 06 sales, and Phase 07 inventory loaders in that order. Reused the saved churn model, regenerated inventory exports for the rebuilt keys, and persisted the recommendations.
+- Phase 02 data validation and Phase 03 schema validation passed. All 10 Phase 07 inventory tests and all 10 Phase 08 API tests passed against the restored setup.
+- Verified 110,197 delivered sales lines, 13,221,498.11 in gross sales, 61,543 unique churn predictions, 12,505 high-risk customers, and 1,000 simulated inventory recommendations. The demand endpoint returned zero records, matching the historical Phase 08 baseline.
+- Created the local reconstruction dump at `artifacts/smart_retail_dw_reconstructed.sql`. The original transferred inventory exports and validator reports are preserved under `artifacts/pre-restore`.
+- Restored the original project rules from the transferred conversation. Phase 04 standalone ETL and Phase 06 forecasting remain open. Phase 09 has not started.

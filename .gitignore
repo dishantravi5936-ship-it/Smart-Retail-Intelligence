@@ -42,3 +42,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Git Auto Commit Generator learned data
+.git-auto-commit/
