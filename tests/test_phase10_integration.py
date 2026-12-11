@@ -1,8 +1,9 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 from fastapi.testclient import TestClient
-from mysql.connector import IntegrityError
+from mysql.connector import IntegrityError, OperationalError
 
 from app.api.main import app
 from app.api.repository import WarehouseRepository
@@ -19,6 +20,36 @@ class DemandWindowTests(unittest.TestCase):
 
 
 class DashboardIntegrationTests(unittest.TestCase):
+    def test_premium_dashboard_new_endpoints(self):
+        with TestClient(app) as client:
+            sales = client.get("/api/v1/dashboard/sales-analytics")
+            self.assertEqual(sales.status_code, 200)
+            self.assertIn("categories", sales.json())
+
+            warehouse = client.get("/api/v1/dashboard/warehouse")
+            self.assertEqual(warehouse.status_code, 200)
+            self.assertIn("tables", warehouse.json())
+
+            simulation = client.post("/api/v1/dashboard/inventory/simulate", json={
+                "on_hand": 0,
+                "incoming": 0,
+                "reserved": 0,
+                "expected_demand": 5,
+                "lead_time": 14,
+                "safety_stock": 10,
+            })
+            self.assertEqual(simulation.status_code, 200)
+            self.assertEqual(simulation.json()["classification"], "STOCKOUT_RISK")
+    def test_unavailable_warehouse_reports_service_unavailable(self):
+        with TestClient(app) as client, patch.object(
+            WarehouseRepository, "fetch_one", side_effect=OperationalError("database offline")
+        ):
+            for route in ("/api/v1/health", "/api/v1/dashboard/overview"):
+                with self.subTest(route=route):
+                    response = client.get(route)
+                    self.assertEqual(response.status_code, 503)
+                    self.assertEqual(response.json(), {"detail": "Warehouse data is unavailable"})
+
     def test_dashboard_and_observed_revenue_reconcile(self):
         with TestClient(app) as client:
             self.assertIn("Smart Retail Intelligence", client.get("/dashboard/").text)

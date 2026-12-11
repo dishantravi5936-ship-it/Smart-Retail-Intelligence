@@ -49,3 +49,13 @@ See the [academic report](academic_project_report.md) for metrics, method and ca
 ## Retained limitations
 
 The public dataset lacks observed inventory, returns, inbound purchase orders, and unrestricted demand. Forecasts cover a subset of products and have high error relative to total units. The churn classifier performs weakly on active customers and has only one scoring cohort. The fresh ETL loader commits batches and is designed for an empty isolated instance. If a partial run fails, rebuild in another fresh instance or restore an approved backup. Production deployment, live feeds, and monitoring were outside this test scope.
+
+## Follow-up verification
+
+After the Windows connector fix, both saved models were replayed read-only against the populated warehouse. All 61,543 churn scores and 1,756 forecasts matched storage at database precision. The dependency check, data and schema validators, and six-section browser test passed.
+
+Raw ingestion regenerated the dataset in a scratch directory and passed validation. A fresh MariaDB instance on port 33318 verified the pure-Python ETL connections with 110,197 sales lines, 61,543 customer periods, 25,000 inventory snapshots, and 75,000 movement rows.
+
+The follow-up found that the health endpoint returned HTTP 200 when the warehouse was unreachable. It now probes the database and returns HTTP 503 on a connection failure. A test checks both health and dashboard behavior during an outage. All 26 Python tests passed, and an unreachable-port check independently confirmed HTTP 503.
+
+The demand experiment used 101 complete weeks across the historical sales calendar. The 439 qualifying products and 77 training weeks provided 26,779 overlapping product-origin training examples for each fitted candidate. Each origin has four weekly targets. Validation and test each span 12 later weeks. The four-week moving average selected by validation requires no fitted weights. The final churn model was refit on 52,311 development customers after candidate selection, with 9,232 reserved for testing.

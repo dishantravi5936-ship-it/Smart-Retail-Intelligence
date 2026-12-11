@@ -15,12 +15,13 @@ Smart Retail Intelligence is a modular retail business intelligence platform for
 - Scikit-learn
 - FastAPI and Uvicorn
 - Pydantic
-- HTML, CSS, JavaScript and Chart.js
+- React, TypeScript, Vite, Tailwind CSS, TanStack Query/Table, Recharts and Lucide
+- Existing HTML, CSS, JavaScript and Chart.js dashboard
 - VS Code and Git
 
 ## Current verified scope
 
-The local academic implementation is complete. It includes a fresh warehouse ETL entry point, a churn classifier, four-week observed-sales forecasting, simulated inventory analytics, FastAPI, and the browser dashboard. See [Project Status](PROJECT_STATUS.md) for the verified run.
+The project includes a warehouse ETL entry point, churn classifier, four-week observed-sales forecasting, simulated inventory analytics, FastAPI, the existing browser dashboard and a new React dashboard. See [Project Status](PROJECT_STATUS.md) for verification and remaining acceptance work. The premium dashboard's database-backed features require the isolated Phase 13 MariaDB instance on port 33317 to be healthy; its latest run found corruption in that isolated copy. The original port-33316 database was not changed.
 
 ## Data sources
 
@@ -47,11 +48,11 @@ On the restored laptop, select `.venv311-restored\Scripts\python.exe` as the VS 
 
 Start the MariaDB instance containing `smart_retail_dw`, then run from the repository root:
 
-For the isolated XAMPP MariaDB instance created during the Windows restoration, start it with the following command if it is stopped:
+For the recovered isolated Phase 13 MariaDB instance, start it with the following command if it is stopped:
 
 ```powershell
-$dbData = (Resolve-Path 'artifacts/local-mariadb').Path
-Start-Process -FilePath 'C:/xampp/mysql/bin/mysqld.exe' -ArgumentList '--no-defaults', '--basedir=C:/xampp/mysql', "--datadir=`"$dbData`"", '--port=33316', '--bind-address=127.0.0.1', '--innodb-use-native-aio=0' -WindowStyle Hidden
+$dbData = (Resolve-Path 'artifacts/phase13/recovered-mariadb').Path
+Start-Process -FilePath 'C:/xampp/mysql/bin/mysqld.exe' -ArgumentList '--no-defaults', '--basedir=C:/xampp/mysql', "--datadir=`"$dbData`"", '--port=33317', '--bind-address=127.0.0.1', '--innodb-use-native-aio=0' -WindowStyle Hidden
 ```
 
 Start the API:
@@ -89,6 +90,43 @@ $env:OMP_NUM_THREADS = '2'
 ```
 
 These commands replace the corresponding local prediction batch and generated model or inventory artifacts. Stop on any error before running the next command.
+
+## Phase 13 isolated warehouse ETL
+
+Apply the Phase 13 migration and run a full staging-to-warehouse refresh only against an
+isolated MariaDB target:
+
+```powershell
+$env:MYSQL_HOST = '127.0.0.1'
+$env:MYSQL_PORT = '33317'
+$env:MYSQL_DATABASE = 'smart_retail_dw'
+$env:MYSQL_USER = 'root'
+$env:MYSQL_PASSWORD = ''
+& '.\.venv311-restored\Scripts\python.exe' -m scripts.phase13_warehouse_etl --load-mode FULL_REFRESH
+```
+
+Incremental mode is not implemented. The primary warehouse should not be migrated before
+isolated tests are approved.
+
+## Final one-command demo startup
+
+From the repository root:
+
+```powershell
+& '.\scripts\start-smart-retail.ps1'
+```
+
+Open `http://127.0.0.1:5173/` for the premium React dashboard. The FastAPI
+documentation is at `http://127.0.0.1:8000/docs`. Database-backed dashboard
+features are unavailable until the isolated MariaDB instance is healthy.
+
+Stop the application:
+
+```powershell
+& '.\scripts\stop-smart-retail.ps1'
+```
+
+The final demo configuration uses port `33317` and the isolated upgraded warehouse.
 
 ## Project rules
 

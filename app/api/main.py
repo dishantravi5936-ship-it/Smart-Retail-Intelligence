@@ -5,7 +5,9 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from mysql.connector import InterfaceError, OperationalError
 
 from app.api.config import get_settings
 from app.api.dashboard import router as dashboard_router
@@ -41,11 +43,19 @@ app.add_middleware(
 @app.exception_handler(RuntimeError)
 async def warehouse_error_handler(request, exc: RuntimeError):
     logger.exception("Warehouse API failure")
-    from fastapi.responses import JSONResponse
     return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(InterfaceError)
+@app.exception_handler(OperationalError)
+async def warehouse_connection_error(request, exc):
+    logger.warning("Warehouse connection failed: %s", exc)
+    return JSONResponse(status_code=503, content={"detail": "Warehouse data is unavailable"})
+
 
 @app.get("/api/v1/health")
 def health():
+    repository.fetch_one("SELECT 1 AS ready")
     return {"status": "ok", "database": settings.mysql_database}
 
 @app.get("/api/v1/dashboard/kpis", response_model=DashboardKPIs)

@@ -21,5 +21,10 @@ def get_settings() -> Settings:
         mysql_database=os.getenv("MYSQL_DATABASE", "smart_retail_dw"),
         mysql_user=os.getenv("MYSQL_USER", "root"),
         mysql_password=os.getenv("MYSQL_PASSWORD", ""),
-        cors_origins=("http://localhost:5500", "http://127.0.0.1:5500"),
+        cors_origins=(
+            "http://localhost:5500",
+            "http://127.0.0.1:5500",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ),
     )

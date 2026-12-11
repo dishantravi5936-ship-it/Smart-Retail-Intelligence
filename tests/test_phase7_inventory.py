@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import sys
 import unittest
+from pathlib import Path
 
-sys.path.insert(0, r"C:\datawarehouse")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.inventory.inventory_engine import (
     inventory_position,

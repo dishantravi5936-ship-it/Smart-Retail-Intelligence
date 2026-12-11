@@ -273,3 +273,27 @@ Review the final commit file list below and approve Git staging. No files have b
 - Phase 10 verified source regeneration, storage constraints, reconciliation, all 25 Python tests and all six dashboard sections in Chrome. See [the test report](docs/phase10_test_report.md).
 - Phase 11 delivered the [academic project report](docs/academic_project_report.md) and [presentation and viva guide](docs/presentation_and_viva.md).
 - The final local backup is `artifacts/smart_retail_dw_final.sql`. Inventory remains synthetic and uses the historical proxy for the October planning date. A local academic deployment is the completed scope.
+
+## Phase 13 — Warehouse and ETL architecture strengthening
+
+- Created an enhancement branch and a 72.91 MB backup of the primary warehouse.
+- Applied Phase 13 DDL only to the isolated copy on port 33317.
+- Added usable staging for Olist customers, orders, items, products, payments, sellers, locations and synthetic entities.
+- Added seller, customer-location and seller-location relationships.
+- Added a separate `fact_order_payment` fact at order/payment-sequence grain.
+- Added ETL run, stage, rejection, data-quality and model-run metadata tables.
+- Verified two unchanged full-refresh reruns with 110,197 sales facts and BRL 13,221,498.11 reconciled revenue.
+- The primary warehouse port 33316 was not migrated.
+- Incremental loading is not implemented.
+
+## Premium dashboard integration — verified status
+
+- Added the React, TypeScript and Vite dashboard in `frontend/`; the existing FastAPI backend and HTML dashboard remain in the repository.
+- Added dashboard data endpoints and a non-persistent inventory scenario endpoint. Local startup scripts target the isolated Phase 13 database on port 33317.
+- `npm run build` passed after the final UI/API changes. The minified JavaScript bundle is 778.17 kB and Vite reports its >500 kB chunk warning.
+- A focused demand-window unit test passed. The full database-backed integration suite and browser acceptance workflow were not completed for this final integration.
+- The first isolated port-33317 data directory logged InnoDB page corruption in `smart_retail_dw/etl_rejected_record`. With user approval, it was left intact and a separate `recovered-mariadb` directory was initialized and restored from the Phase 12 SQL backup; no original port-33316 data was modified.
+- Reapplied the Phase 13 migration and reran full-refresh ETL on the recovered isolated database: 110,197 sales rows, BRL 13,221,498.11 revenue, 103,886 payment facts, 3,095 sellers, 17,318 locations, and zero rejected sales.
+- All 33 Python tests passed against port 33317. Live API health, overview, warehouse, both OLAP selectors, and sales analytics returned HTTP 200. Valid stockout simulation returned `STOCKOUT_RISK`; the frontend returned HTTP 200.
+- `npm run build` passed. Browser navigation was exercised across all nine sections at a 1280px viewport without horizontal overflow. The production bundle warning remains (778.17 kB minified JavaScript, over Vite's 500 kB advisory threshold).
+- The startup script now uses `artifacts/phase13/recovered-mariadb`. Full interactive-browser acceptance and the wider Phase 13 edge-case matrix (e.g. failure rollback and repeated full refresh) remain future coverage; current successful API and warehouse checks do not imply those cases were tested.

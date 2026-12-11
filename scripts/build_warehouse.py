@@ -13,11 +13,10 @@ from app.api.repository import WarehouseRepository
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = (
     "01_staging.sql", "02_dimensional.sql", "03_analytics.sql",
-    "04_phase5_prediction_columns.sql",
+    "04_phase5_prediction_columns.sql", "05_phase13_warehouse_strengthening.sql",
 )
 LOADERS = (
-    "scripts.load_phase5_churn_source", "scripts.load_phase6_sales",
-    "scripts.load_phase7_inventory_data",
+    "scripts.phase13_warehouse_etl",
 )
 
 
